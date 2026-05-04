@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM – Fil Rouge 2</title>
+  <style>
+    /* ───────────── Reset & Variables ───────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary:        #1a56db;
+      --primary-dark:   #1e429f;
+      --primary-light:  #ebf1fd;
+      --sidebar-bg:     #1e293b;
+      --sidebar-text:   #94a3b8;
+      --sidebar-hover:  #334155;
+      --sidebar-active: #1a56db;
+      --bg:             #f1f5f9;
+      --card:           #ffffff;
+      --border:         #e2e8f0;
+      --text:           #1e293b;
+      --text-muted:     #64748b;
+      --success:        #059669;
+      --success-bg:     #d1fae5;
+      --warning:        #d97706;
+      --warning-bg:     #fef3c7;
+      --danger:         #dc2626;
+      --danger-bg:      #fee2e2;
+      --info:           #0891b2;
+      --info-bg:        #cffafe;
+      --radius:         8px;
+      --shadow:         0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md:      0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--bg);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ───────────── Sidebar ───────────── */
+    .sidebar {
+      width: 240px;
+      min-width: 240px;
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar-logo {
+      padding: 24px 20px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #334155;
+    }
+    .sidebar-logo .logo-icon {
+      width: 34px; height: 34px;
+      background: var(--primary);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .sidebar-logo .logo-text { color: #f8fafc; font-weight: 700; font-size: 15px; }
+    .sidebar-logo .logo-sub  { color: var(--sidebar-text); font-size: 11px; }
+    .sidebar-nav { padding: 16px 0; flex: 1; }
+    .nav-section-label {
+      color: #475569; font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .08em;
+      padding: 8px 20px 4px; margin-top: 8px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px; cursor: pointer;
+      color: var(--sidebar-text); font-size: 14px;
+      border-radius: 0; transition: background .15s, color .15s;
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover  { background: var(--sidebar-hover); color: #f8fafc; }
+    .nav-item.active { background: #1e3a6e; color: #f8fafc; border-left-color: var(--primary); }
+    .nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+    .sidebar-footer {
+      padding: 16px 20px; border-top: 1px solid #334155;
+      color: #475569; font-size: 11px;
+    }
+    .api-status { display: flex; align-items: center; gap: 6px; }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #475569;
+      transition: background .3s;
+    }
+    .status-dot.online  { background: var(--success); }
+    .status-dot.offline { background: var(--danger); }
+
+    /* ───────────── Main ───────────── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .topbar-title { font-size: 18px; font-weight: 600; color: var(--text); }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+    }
+
+    /* ───────────── Cards ───────────── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-title { font-size: 15px; font-weight: 600; }
+    .card-body  { padding: 20px; }
+
+    /* ───────────── KPI Grid ───────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .kpi-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .kpi-icon.blue   { background: var(--primary-light); }
+    .kpi-icon.green  { background: var(--success-bg); }
+    .kpi-icon.orange { background: var(--warning-bg); }
+    .kpi-icon.red    { background: var(--danger-bg); }
+    .kpi-value { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+    .kpi-label { color: var(--text-muted); font-size: 12px; }
+
+    /* ───────────── Dashboard tables grid ───────────── */
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ───────────── Tables ───────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+    td { padding: 11px 14px; vertical-align: middle; }
+    td.actions { display: flex; gap: 6px; }
+
+    /* ───────────── Page header ───────────── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .page-title { font-size: 22px; font-weight: 700; }
+
+    /* ───────────── Toolbar (search + filters) ───────────── */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .search-box {
+      flex: 1; min-width: 200px; max-width: 360px;
+      display: flex; align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0 12px;
+    }
+    .search-box input {
+      border: none; outline: none; background: transparent;
+      padding: 9px 8px; font-size: 14px; flex: 1;
+    }
+    .filter-select {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      background: var(--card);
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* ───────────── Buttons ───────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: var(--radius);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; border: none; transition: all .15s;
+      text-decoration: none;
+    }
+    .btn-primary   { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #f1f5f9; }
+    .btn-danger    { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-success   { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-icon { padding: 6px; border-radius: 6px; }
+
+    /* ───────────── Badges ───────────── */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-green  { background: var(--success-bg); color: var(--success); }
+    .badge-blue   { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-orange { background: var(--warning-bg); color: var(--warning); }
+    .badge-red    { background: var(--danger-bg); color: var(--danger); }
+    .badge-gray   { background: #f1f5f9; color: var(--text-muted); }
+
+    /* ───────────── Forms ───────────── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+    input[type=text], input[type=email], input[type=number], input[type=date],
+    select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+      background: #fff;
+      transition: border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 70px; }
+    .form-row { display: flex; gap: 14px; }
+    .form-row .form-group { flex: 1; }
+
+    /* ───────────── Modals ───────────── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(15,23,42,.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-lg { max-width: 780px; }
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title { font-size: 16px; font-weight: 600; }
+    .modal-close {
+      background: none; border: none; cursor: pointer;
+      font-size: 20px; color: var(--text-muted);
+      padding: 4px; border-radius: 4px;
+    }
+    .modal-close:hover { background: #f1f5f9; color: var(--text); }
+    .modal-body { padding: 22px; overflow-y: auto; flex: 1; }
+    .modal-footer {
+      padding: 16px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* ───────────── Pagination ───────────── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+    .pagination-info { color: var(--text-muted); font-size: 13px; }
+    .pagination-btns { display: flex; gap: 4px; }
+    .page-btn {
+      padding: 5px 12px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--card);
+      cursor: pointer; font-size: 13px;
+      transition: all .15s;
+    }
+    .page-btn:hover:not(:disabled) { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ───────────── Toast ───────────── */
+    #toast-container {
+      position: fixed;
+      top: 20px; right: 20px;
+      z-index: 9999;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      padding: 12px 18px;
+      border-radius: var(--radius);
+      color: #fff;
+      font-size: 13px;
+      box-shadow: var(--shadow-md);
+      animation: slideIn .25s ease;
+      min-width: 260px;
+    }
+    .toast.success { background: var(--success); }
+    .toast.error   { background: var(--danger); }
+    .toast.info    { background: var(--primary); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(30px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ───────────── Empty state ───────────── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* ───────────── Loading ───────────── */
+    .loading {
+      text-align: center;
+      padding: 32px;
+      color: var(--text-muted);
+    }
+    .spinner {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ───────────── Detail view ───────────── */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+    .detail-item label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .detail-item span  { font-size: 14px; display: block; margin-top: 2px; }
+    .section-sep { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    /* ───────────── Misc ───────────── */
+    .text-right { text-align: right; }
+    .text-muted { color: var(--text-muted); }
+    .font-mono  { font-family: monospace; font-size: 13px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SIDEBAR ═══════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏢</div>
+    <div>
+      <div class="logo-text">Fil Rouge 2</div>
+      <div class="logo-sub">CRM · v1.0</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Menu principal</div>
+    <div class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">📊</span> Tableau de bord
+    </div>
+    <div class="nav-item" onclick="navigate('clients')" id="nav-clients">
+      <span class="nav-icon">👥</span> Clients
+    </div>
+    <div class="nav-item" onclick="navigate('commandes')" id="nav-commandes">
+      <span class="nav-icon">📦</span> Commandes
+    </div>
+    <div class="nav-item" onclick="navigate('factures')" id="nav-factures">
+      <span class="nav-icon">🧾</span> Factures
+    </div>
+    <div class="nav-item" onclick="navigate('paiements')" id="nav-paiements">
+      <span class="nav-icon">💳</span> Paiements
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="api-status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Connexion...</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════ MAIN ═══════════════════════════ -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Tableau de bord</div>
+    <div class="topbar-actions">
+      <span class="text-muted" id="topbar-date"></span>
+    </div>
+  </div>
+
+  <div class="content" id="app-content">
+    <div class="loading"><span class="spinner"></span> Chargement...</div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════ TOAST ═══════════════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════ MODAL : CLIENT ══════════════════════════ -->
+<div class="modal-overlay" id="modal-client">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-client-title">Nouveau client</div>
+      <button class="modal-close" onclick="closeModal('modal-client')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-client">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Prénom *</label>
+            <input type="text" name="prenom" required />
+          </div>
+          <div class="form-group">
+            <label>Nom *</label>
+            <input type="text" name="nom" required />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input type="email" name="email" required />
+          </div>
+          <div class="form-group">
+            <label>Téléphone</label>
+            <input type="text" name="telephone" />
+          </div>
+          <div class="form-group full">
+            <label>Entreprise</label>
+            <input type="text" name="entreprise" />
+          </div>
+          <div class="form-group full">
+            <label>Adresse</label>
+            <input type="text" name="adresse" />
+          </div>
+          <div class="form-group">
+            <label>Ville</label>
+            <input type="text" name="ville" />
+          </div>
+          <div class="form-group">
+            <label>Code postal</label>
+            <input type="text" name="code_postal" />
+          </div>
+          <div class="form-group">
+            <label>Pays</label>
+            <input type="text" name="pays" value="France" />
+          </div>
+          <div class="form-group">
+            <label>Statut</label>
+            <select name="actif">
+              <option value="true">Actif</option>
+              <option value="false">Inactif</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Notes</label>
+            <textarea name="notes"></textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-client')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveClient()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL : COMMANDE ════════════════════════ -->
+<div class="modal-overlay" id="modal-commande">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-commande-title">Nouvelle commande</div>
+      <button class="modal-close" onclick="closeModal('modal-commande')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-commande">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Client *</label>
+            <select name="client_id" required id="commande-client-select">
+              <option value="">-- Sélectionner un client --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Référence</label>
+            <input type="text" name="reference" placeholder="Auto-généré si vide" />
+          </div>
+          <div class="form-group">
+            <label>Statut</label>
+            <select name="statut">
+              <option value="EN_ATTENTE">En attente</option>
+              <option value="EN_COURS">En cours</option>
+              <option value="LIVREE">Livrée</option>
+              <option value="ANNULEE">Annulée</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date de commande *</label>
+            <input type="date" name="date_commande" required />
+          </div>
+          <div class="form-group">
+            <label>Date livraison prévue</label>
+            <input type="date" name="date_livraison_prevue" />
+          </div>
+          <div class="form-group">
+            <label>Montant HT (€) *</label>
+            <input type="number" name="montant_ht" min="0.01" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label>Taux TVA (%)</label>
+            <input type="number" name="taux_tva" value="20" min="0" max="100" step="0.1" />
+          </div>
+          <div class="form-group full">
+            <label>Description</label>
+            <textarea name="description"></textarea>
+          </div>
+          <div class="form-group full">
+            <label>Notes</label>
+            <textarea name="notes"></textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-commande')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveCommande()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL : FACTURE (créer) ═════════════════ -->
+<div class="modal-overlay" id="modal-facture-create">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <div class="modal-title">Générer une facture</div>
+      <button class="modal-close" onclick="closeModal('modal-facture-create')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-muted);margin-bottom:16px;font-size:13px;">
+        Sélectionnez la commande à facturer. Les montants et les informations client sont repris automatiquement.
+      </p>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Commande *</label>
+        <select id="facture-commande-select">
+          <option value="">-- Sélectionner une commande --</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Date d'échéance</label>
+        <input type="date" id="facture-echeance" />
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="facture-notes" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-facture-create')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveFacture()">Générer la facture</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL : PAIEMENT ════════════════════════ -->
+<div class="modal-overlay" id="modal-paiement">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <div class="modal-title">Enregistrer un paiement</div>
+      <button class="modal-close" onclick="closeModal('modal-paiement')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="paiement-facture-info" style="background:#f8fafc;border-radius:6px;padding:12px;margin-bottom:16px;font-size:13px;"></div>
+      <form id="form-paiement">
+        <input type="hidden" name="facture_id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Montant (€) *</label>
+            <input type="number" name="montant" min="0.01" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label>Date de paiement *</label>
+            <input type="date" name="date_paiement" required />
+          </div>
+          <div class="form-group full">
+            <label>Méthode de paiement *</label>
+            <select name="methode" required>
+              <option value="VIREMENT">Virement</option>
+              <option value="CHEQUE">Chèque</option>
+              <option value="CARTE_BANCAIRE">Carte bancaire</option>
+              <option value="ESPECES">Espèces</option>
+              <option value="PRELEVEMENT">Prélèvement</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Référence externe</label>
+            <input type="text" name="reference_externe" placeholder="N° chèque, référence virement..." />
+          </div>
+          <div class="form-group full">
+            <label>Notes</label>
+            <textarea name="notes" rows="2"></textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-paiement')">Annuler</button>
+      <button class="btn btn-success" onclick="savePaiement()">💳 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL : FACTURE DETAIL ══════════════════ -->
+<div class="modal-overlay" id="modal-facture-detail">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="facture-detail-title">Détail facture</div>
+      <button class="modal-close" onclick="closeModal('modal-facture-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="facture-detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-facture-detail')">Fermer</button>
+      <button class="btn btn-primary" id="btn-dl-pdf" onclick="">📄 Télécharger PDF</button>
+      <button class="btn btn-success" id="btn-add-paiement" onclick="">💳 Ajouter paiement</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL : CONFIRMATION ════════════════════ -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title">⚠️ Confirmer la suppression</div>
+      <button class="modal-close" onclick="closeModal('modal-confirm')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-message">Êtes-vous sûr de vouloir supprimer cet élément ?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-confirm')">Annuler</button>
+      <button class="btn btn-danger" id="confirm-ok-btn">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SCRIPT ═══════════════════════════ -->
+<script>
+/* ─────────────────────── CONFIG ─────────────────────── */
+const API = 'http://localhost:8000/api/v1';
+
+/* ─────────────────────── STATE ─────────────────────── */
+const state = {
+  view: 'dashboard',
+  clientsPage: 1,
+  commandesPage: 1,
+  facturesPage: 1,
+  paiementsPage: 1,
+  editingClientId: null,
+  editingCommandeId: null,
+  clientSearch: '',
+  commandeStatut: '',
+  factureStatut: '',
+  allClients: [],      // cache léger pour les selects
+  allCommandes: [],    // commandes sans facture pour le select
+};
+
+/* ─────────────────────── UTILS API ─────────────────────── */
+async function apiFetch(path, opts = {}) {
+  try {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+    });
+    if (res.status === 204) return null;
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = data.detail || `Erreur ${res.status}`;
+      throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    }
+    return data;
+  } catch (e) {
+    throw e;
+  }
+}
+const get  = path            => apiFetch(path);
+const post = (path, body)    => apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+const put  = (path, body)    => apiFetch(path, { method: 'PUT',  body: JSON.stringify(body) });
+const del  = path            => apiFetch(path, { method: 'DELETE' });
+
+/* ─────────────────────── UI HELPERS ─────────────────────── */
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+function confirm(msg, callback) {
+  document.getElementById('confirm-message').textContent = msg;
+  const btn = document.getElementById('confirm-ok-btn');
+  btn.onclick = () => { closeModal('modal-confirm'); callback(); };
+  openModal('modal-confirm');
+}
+
+function fmt(n) {
+  if (n == null) return '—';
+  return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('fr-FR');
+}
+function today() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function badgeStatutCommande(s) {
+  const map = {
+    EN_ATTENTE: ['badge-orange', '⏳ En attente'],
+    EN_COURS:   ['badge-blue',   '🔄 En cours'],
+    LIVREE:     ['badge-green',  '✅ Livrée'],
+    ANNULEE:    ['badge-red',    '❌ Annulée'],
+  };
+  const [cls, label] = map[s] || ['badge-gray', s];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function badgeStatutFacture(s) {
+  const map = {
+    IMPAYEE:  ['badge-red',    '⚠️ Impayée'],
+    EN_COURS: ['badge-orange', '🔄 Partielle'],
+    SOLDEE:   ['badge-green',  '✅ Soldée'],
+  };
+  const [cls, label] = map[s] || ['badge-gray', s];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function badgeActif(v) {
+  return v
+    ? '<span class="badge badge-green">Actif</span>'
+    : '<span class="badge badge-gray">Inactif</span>';
+}
+
+function nomClient(c) {
+  if (!c) return '—';
+  const parts = [c.client_prenom || c.prenom, c.client_nom || c.nom];
+  let name = parts.filter(Boolean).join(' ');
+  const ent = c.client_entreprise || c.entreprise;
+  if (ent) name += ` <span class="text-muted">(${ent})</span>`;
+  return name;
+}
+
+function loading(html = '') {
+  return html || '<div class="loading"><span class="spinner"></span> Chargement...</div>';
+}
+
+function empty(msg = 'Aucun résultat') {
+  return `<div class="empty-state"><div class="empty-icon">📭</div><p>${msg}</p></div>`;
+}
+
+function paginationHTML(total, page, perPage, onPrev, onNext, onPage) {
+  const totalPages = Math.ceil(total / perPage);
+  const from = Math.min((page - 1) * perPage + 1, total);
+  const to   = Math.min(page * perPage, total);
+  let btns = '';
+  for (let i = 1; i <= totalPages; i++) {
+    if (totalPages <= 7 || i === 1 || i === totalPages || Math.abs(i - page) <= 1) {
+      btns += `<button class="page-btn${i === page ? ' active' : ''}" onclick="${onPage}(${i})">${i}</button>`;
+    } else if (Math.abs(i - page) === 2) {
+      btns += `<button class="page-btn" disabled>…</button>`;
+    }
+  }
+  return `
+    <span class="pagination-info">${total === 0 ? '0 résultat' : `${from}–${to} sur ${total}`}</span>
+    <div class="pagination-btns">
+      <button class="page-btn" ${page <= 1 ? 'disabled' : ''} onclick="${onPrev}()">‹</button>
+      ${btns}
+      <button class="page-btn" ${page >= totalPages ? 'disabled' : ''} onclick="${onNext}()">›</button>
+    </div>`;
+}
+
+/* ─────────────────────── NAVIGATION ─────────────────────── */
+const views = ['dashboard', 'clients', 'commandes', 'factures', 'paiements'];
+const titles = {
+  dashboard: 'Tableau de bord',
+  clients: 'Gestion des clients',
+  commandes: 'Gestion des commandes',
+  factures: 'Factures',
+  paiements: 'Historique des paiements',
+};
+
+function navigate(view) {
+  state.view = view;
+  views.forEach(v => {
+    document.getElementById('nav-' + v).classList.toggle('active', v === view);
+  });
+  document.getElementById('topbar-title').textContent = titles[view];
+  const fn = { dashboard: showDashboard, clients: showClients, commandes: showCommandes, factures: showFactures, paiements: showPaiements };
+  fn[view]();
+}
+
+/* ═══════════════════ DASHBOARD ════════════════════════════ */
+async function showDashboard() {
+  const c = document.getElementById('app-content');
+  c.innerHTML = loading();
+  try {
+    const [rClients, rCommandes, rFactures, rImpayees] = await Promise.all([
+      get('/clients/?par_page=1'),
+      get('/commandes/?par_page=5'),
+      get('/factures/?par_page=1'),
+      get('/factures/?statut=IMPAYEE&par_page=1'),
+    ]);
+    const recentClients   = await get('/clients/?par_page=5');
+    const recentCommandes = rCommandes;
+
+    c.innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon blue">👥</div>
+          <div>
+            <div class="kpi-value">${rClients.total}</div>
+            <div class="kpi-label">Clients enregistrés</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon green">📦</div>
+          <div>
+            <div class="kpi-value">${rCommandes.total}</div>
+            <div class="kpi-label">Commandes totales</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon orange">🧾</div>
+          <div>
+            <div class="kpi-value">${rFactures.total}</div>
+            <div class="kpi-label">Factures émises</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon red">⚠️</div>
+          <div>
+            <div class="kpi-value">${rImpayees.total}</div>
+            <div class="kpi-label">Factures impayées</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">👥 Derniers clients</span>
+            <button class="btn btn-secondary btn-sm" onclick="navigate('clients')">Voir tout</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nom</th><th>Email</th><th>Ville</th><th>Statut</th></tr></thead>
+              <tbody>
+                ${recentClients.clients.length === 0 ? `<tr><td colspan="4">${empty('Aucun client')}</td></tr>` :
+                  recentClients.clients.map(cl => `
+                    <tr style="cursor:pointer" onclick="navigate('clients')">
+                      <td><strong>${cl.prenom} ${cl.nom}</strong>${cl.entreprise ? `<br><span class="text-muted" style="font-size:11px">${cl.entreprise}</span>` : ''}</td>
+                      <td>${cl.email}</td>
+                      <td>${cl.ville || '—'}</td>
+                      <td>${badgeActif(cl.actif)}</td>
+                    </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📦 Dernières commandes</span>
+            <button class="btn btn-secondary btn-sm" onclick="navigate('commandes')">Voir tout</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Réf.</th><th>Client</th><th>Montant TTC</th><th>Statut</th></tr></thead>
+              <tbody>
+                ${recentCommandes.commandes.length === 0 ? `<tr><td colspan="4">${empty('Aucune commande')}</td></tr>` :
+                  recentCommandes.commandes.map(co => `
+                    <tr>
+                      <td class="font-mono">${co.reference}</td>
+                      <td>${co.client_prenom || ''} ${co.client_nom || ''}</td>
+                      <td class="text-right">${fmt(co.montant_ttc)}</td>
+                      <td>${badgeStatutCommande(co.statut)}</td>
+                    </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  } catch(e) {
+    c.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><p>Impossible de charger le tableau de bord.<br><strong>${e.message}</strong></p></div>`;
+  }
+}
+
+/* ═══════════════════ CLIENTS ════════════════════════════ */
+async function showClients() {
+  const c = document.getElementById('app-content');
+  c.innerHTML = `
+    <div class="page-header">
+      <h2 class="page-title">👥 Clients</h2>
+      <button class="btn btn-primary" onclick="openClientModal()">+ Nouveau client</button>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="client-search-input" placeholder="Rechercher (nom, email, entreprise)…"
+          value="${state.clientSearch}"
+          oninput="debounceClientSearch(this.value)" />
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap" id="clients-table-wrap">${loading()}</div>
+      <div class="pagination" id="clients-pagination"></div>
+    </div>`;
+  loadClients();
+}
+
+let searchTimeout;
+function debounceClientSearch(val) {
+  state.clientSearch = val;
+  state.clientsPage = 1;
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(loadClients, 350);
+}
+
+async function loadClients() {
+  const wrap = document.getElementById('clients-table-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = loading();
+  try {
+    let data;
+    if (state.clientSearch && state.clientSearch.length >= 2) {
+      data = await get(`/clients/recherche?q=${encodeURIComponent(state.clientSearch)}&page=${state.clientsPage}&par_page=15`);
+    } else {
+      data = await get(`/clients/?page=${state.clientsPage}&par_page=15`);
+    }
+    state.allClients = data.clients;
+    const rows = data.clients.map(cl => `
+      <tr>
+        <td>
+          <strong>${cl.prenom} ${cl.nom}</strong>
+          ${cl.entreprise ? `<br><span class="text-muted" style="font-size:11px">🏢 ${cl.entreprise}</span>` : ''}
+        </td>
+        <td>${cl.email}</td>
+        <td>${cl.telephone || '—'}</td>
+        <td>${cl.ville || '—'}</td>
+        <td>${badgeActif(cl.actif)}</td>
+        <td>
+          <div style="display:flex;gap:5px">
+            <button class="btn btn-secondary btn-sm" onclick="openClientModal(${cl.id})">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteClient(${cl.id}, '${cl.prenom} ${cl.nom}')">🗑️</button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Nom / Entreprise</th>
+            <th>Email</th>
+            <th>Téléphone</th>
+            <th>Ville</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows || `<tr><td colspan="6">${empty('Aucun client trouvé')}</td></tr>`}</tbody>
+      </table>`;
+
+    document.getElementById('clients-pagination').innerHTML =
+      paginationHTML(data.total, data.page, data.par_page, 'prevClientsPage', 'nextClientsPage', 'goClientsPage');
+  } catch(e) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><p>${e.message}</p></div>`;
+  }
+}
+
+function prevClientsPage() { if (state.clientsPage > 1) { state.clientsPage--; loadClients(); } }
+function nextClientsPage() { state.clientsPage++; loadClients(); }
+function goClientsPage(p)  { state.clientsPage = p; loadClients(); }
+
+async function openClientModal(id = null) {
+  state.editingClientId = id;
+  const form = document.getElementById('form-client');
+  form.reset();
+  document.getElementById('modal-client-title').textContent = id ? 'Modifier le client' : 'Nouveau client';
+  if (id) {
+    try {
+      const cl = await get(`/clients/${id}`);
+      form.prenom.value      = cl.prenom || '';
+      form.nom.value         = cl.nom || '';
+      form.email.value       = cl.email || '';
+      form.telephone.value   = cl.telephone || '';
+      form.entreprise.value  = cl.entreprise || '';
+      form.adresse.value     = cl.adresse || '';
+      form.ville.value       = cl.ville || '';
+      form.code_postal.value = cl.code_postal || '';
+      form.pays.value        = cl.pays || 'France';
+      form.actif.value       = cl.actif ? 'true' : 'false';
+      form.notes.value       = cl.notes || '';
+    } catch(e) { toast(e.message, 'error'); return; }
+  }
+  openModal('modal-client');
+}
+
+async function saveClient() {
+  const form = document.getElementById('form-client');
+  const body = {
+    prenom:      form.prenom.value.trim(),
+    nom:         form.nom.value.trim(),
+    email:       form.email.value.trim(),
+    telephone:   form.telephone.value.trim() || null,
+    entreprise:  form.entreprise.value.trim() || null,
+    adresse:     form.adresse.value.trim() || null,
+    ville:       form.ville.value.trim() || null,
+    code_postal: form.code_postal.value.trim() || null,
+    pays:        form.pays.value.trim() || 'France',
+    actif:       form.actif.value === 'true',
+    notes:       form.notes.value.trim() || null,
+  };
+  if (!body.prenom || !body.nom || !body.email) { toast('Prénom, nom et email sont requis', 'error'); return; }
+  try {
+    if (state.editingClientId) {
+      await put(`/clients/${state.editingClientId}`, body);
+      toast('Client mis à jour ✓', 'success');
+    } else {
+      await post('/clients/', body);
+      toast('Client créé ✓', 'success');
+    }
+    closeModal('modal-client');
+    loadClients();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function deleteClient(id, name) {
+  confirm(`Supprimer le client "${name}" ?`, async () => {
+    try {
+      await del(`/clients/${id}`);
+      toast('Client supprimé', 'info');
+      loadClients();
+    } catch(e) { toast(e.message, 'error'); }
+  });
+}
+
+/* ═══════════════════ COMMANDES ══════════════════════════ */
+async function showCommandes() {
+  const c = document.getElementById('app-content');
+  c.innerHTML = `
+    <div class="page-header">
+      <h2 class="page-title">📦 Commandes</h2>
+      <button class="btn btn-primary" onclick="openCommandeModal()">+ Nouvelle commande</button>
+    </div>
+    <div class="toolbar">
+      <select class="filter-select" onchange="filterCommandes(this.value)">
+        <option value="">Tous les statuts</option>
+        <option value="EN_ATTENTE"  ${state.commandeStatut==='EN_ATTENTE'  ? 'selected':''}>En attente</option>
+        <option value="EN_COURS"    ${state.commandeStatut==='EN_COURS'    ? 'selected':''}>En cours</option>
+        <option value="LIVREE"      ${state.commandeStatut==='LIVREE'      ? 'selected':''}>Livrée</option>
+        <option value="ANNULEE"     ${state.commandeStatut==='ANNULEE'     ? 'selected':''}>Annulée</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="table-wrap" id="commandes-table-wrap">${loading()}</div>
+      <div class="pagination" id="commandes-pagination"></div>
+    </div>`;
+  loadClients_forSelects();
+  loadCommandes();
+}
+
+function filterCommandes(v) {
+  state.commandeStatut = v;
+  state.commandesPage = 1;
+  loadCommandes();
+}
+
+async function loadCommandes() {
+  const wrap = document.getElementById('commandes-table-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = loading();
+  try {
+    let url = `/commandes/?page=${state.commandesPage}&par_page=15`;
+    if (state.commandeStatut) url += `&statut=${state.commandeStatut}`;
+    const data = await get(url);
+
+    const rows = data.commandes.map(co => `
+      <tr>
+        <td class="font-mono">${co.reference}</td>
+        <td>${co.client_prenom || ''} ${co.client_nom || ''} ${co.client_entreprise ? `<br><span class="text-muted" style="font-size:11px">${co.client_entreprise}</span>` : ''}</td>
+        <td class="text-right">${fmt(co.montant_ht)}</td>
+        <td class="text-right"><strong>${fmt(co.montant_ttc)}</strong></td>
+        <td>${badgeStatutCommande(co.statut)}</td>
+        <td>${fmtDate(co.date_commande)}</td>
+        <td>
+          <div style="display:flex;gap:5px">
+            <button class="btn btn-secondary btn-sm" onclick="openCommandeModal(${co.id})">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCommande(${co.id}, '${co.reference}')">🗑️</button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Client</th>
+            <th>Montant HT</th>
+            <th>Montant TTC</th>
+            <th>Statut</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows || `<tr><td colspan="7">${empty('Aucune commande')}</td></tr>`}</tbody>
+      </table>`;
+
+    document.getElementById('commandes-pagination').innerHTML =
+      paginationHTML(data.total, data.page, data.par_page, 'prevCommandesPage', 'nextCommandesPage', 'goCommandesPage');
+  } catch(e) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><p>${e.message}</p></div>`;
+  }
+}
+
+function prevCommandesPage() { if (state.commandesPage > 1) { state.commandesPage--; loadCommandes(); } }
+function nextCommandesPage() { state.commandesPage++; loadCommandes(); }
+function goCommandesPage(p)  { state.commandesPage = p; loadCommandes(); }
+
+async function loadClients_forSelects() {
+  try {
+    const data = await get('/clients/?par_page=100');
+    state.allClients = data.clients;
+    const sel = document.getElementById('commande-client-select');
+    if (sel) {
+      sel.innerHTML = '<option value="">-- Sélectionner un client --</option>' +
+        data.clients.map(cl =>
+          `<option value="${cl.id}">${cl.prenom} ${cl.nom}${cl.entreprise ? ' · ' + cl.entreprise : ''}</option>`
+        ).join('');
+    }
+  } catch(e) {}
+}
+
+async function openCommandeModal(id = null) {
+  state.editingCommandeId = id;
+  const form = document.getElementById('form-commande');
+  form.reset();
+  document.getElementById('modal-commande-title').textContent = id ? 'Modifier la commande' : 'Nouvelle commande';
+
+  // Charger clients pour le select
+  await loadClients_forSelects();
+
+  // Pré-remplir date d'aujourd'hui
+  form.date_commande.value = today();
+  form.taux_tva.value = 20;
+
+  if (id) {
+    try {
+      const co = await get(`/commandes/${id}`);
+      form.client_id.value             = co.client_id;
+      form.reference.value             = co.reference || '';
+      form.statut.value                = co.statut;
+      form.date_commande.value         = co.date_commande;
+      form.date_livraison_prevue.value  = co.date_livraison_prevue || '';
+      form.montant_ht.value            = co.montant_ht;
+      form.taux_tva.value              = co.taux_tva;
+      form.description.value           = co.description || '';
+      form.notes.value                 = co.notes || '';
+    } catch(e) { toast(e.message, 'error'); return; }
+  }
+  openModal('modal-commande');
+}
+
+async function saveCommande() {
+  const form = document.getElementById('form-commande');
+  const body = {
+    client_id:            parseInt(form.client_id.value),
+    reference:            form.reference.value.trim() || '',
+    statut:               form.statut.value,
+    date_commande:        form.date_commande.value,
+    date_livraison_prevue: form.date_livraison_prevue.value || null,
+    montant_ht:           parseFloat(form.montant_ht.value),
+    taux_tva:             parseFloat(form.taux_tva.value),
+    description:          form.description.value.trim() || null,
+    notes:                form.notes.value.trim() || null,
+  };
+  if (!body.client_id) { toast('Sélectionnez un client', 'error'); return; }
+  if (!body.date_commande) { toast('La date de commande est requise', 'error'); return; }
+  if (!body.montant_ht || body.montant_ht <= 0) { toast('Le montant HT doit être > 0', 'error'); return; }
+  try {
+    if (state.editingCommandeId) {
+      const upd = {
+        statut: body.statut,
+        date_commande: body.date_commande,
+        date_livraison_prevue: body.date_livraison_prevue,
+        montant_ht: body.montant_ht,
+        taux_tva: body.taux_tva,
+        description: body.description,
+        notes: body.notes,
+      };
+      await put(`/commandes/${state.editingCommandeId}`, upd);
+      toast('Commande mise à jour ✓', 'success');
+    } else {
+      await post('/commandes/', body);
+      toast('Commande créée ✓', 'success');
+    }
+    closeModal('modal-commande');
+    loadCommandes();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function deleteCommande(id, ref) {
+  confirm(`Supprimer la commande "${ref}" ?`, async () => {
+    try {
+      await del(`/commandes/${id}`);
+      toast('Commande supprimée', 'info');
+      loadCommandes();
+    } catch(e) { toast(e.message, 'error'); }
+  });
+}
+
+/* ═══════════════════ FACTURES ═══════════════════════════ */
+async function showFactures() {
+  const c = document.getElementById('app-content');
+  c.innerHTML = `
+    <div class="page-header">
+      <h2 class="page-title">🧾 Factures</h2>
+      <button class="btn btn-primary" onclick="openFactureCreateModal()">+ Générer une facture</button>
+    </div>
+    <div class="toolbar">
+      <select class="filter-select" onchange="filterFactures(this.value)">
+        <option value="">Tous les statuts</option>
+        <option value="IMPAYEE"  ${state.factureStatut==='IMPAYEE'  ? 'selected':''}>Impayée</option>
+        <option value="EN_COURS" ${state.factureStatut==='EN_COURS' ? 'selected':''}>Partielle</option>
+        <option value="SOLDEE"   ${state.factureStatut==='SOLDEE'   ? 'selected':''}>Soldée</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="table-wrap" id="factures-table-wrap">${loading()}</div>
+      <div class="pagination" id="factures-pagination"></div>
+    </div>`;
+  loadFactures();
+  loadCommandes_forFacture();
+}
+
+function filterFactures(v) {
+  state.factureStatut = v;
+  state.facturesPage = 1;
+  loadFactures();
+}
+
+async function loadFactures() {
+  const wrap = document.getElementById('factures-table-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = loading();
+  try {
+    let url = `/factures/?page=${state.facturesPage}&par_page=15`;
+    if (state.factureStatut) url += `&statut=${state.factureStatut}`;
+    const data = await get(url);
+
+    const rows = data.factures.map(f => `
+      <tr style="cursor:pointer" onclick="openFactureDetail(${f.id})">
+        <td class="font-mono"><strong>${f.numero_facture}</strong></td>
+        <td>${f.client_prenom || ''} ${f.client_nom || ''} ${f.client_entreprise ? `<br><span class="text-muted" style="font-size:11px">${f.client_entreprise}</span>` : ''}</td>
+        <td class="font-mono text-muted" style="font-size:11px">${f.commande_reference || '—'}</td>
+        <td class="text-right"><strong>${fmt(f.montant_ttc)}</strong></td>
+        <td class="text-right" style="color:${f.solde > 0 ? 'var(--danger)' : 'var(--success)'}"><strong>${fmt(f.solde)}</strong></td>
+        <td>${badgeStatutFacture(f.statut)}</td>
+        <td>${fmtDate(f.date_echeance)}</td>
+        <td onclick="event.stopPropagation()">
+          <div style="display:flex;gap:5px">
+            <a class="btn btn-secondary btn-sm" href="${API}/factures/${f.id}/pdf" target="_blank" title="PDF">📄</a>
+            <button class="btn btn-success btn-sm" onclick="event.stopPropagation();openPaiementModal(${f.id})" title="Paiement">💳</button>
+            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteFacture(${f.id}, '${f.numero_facture}')">🗑️</button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>N° Facture</th>
+            <th>Client</th>
+            <th>Commande</th>
+            <th>Total TTC</th>
+            <th>Solde dû</th>
+            <th>Statut</th>
+            <th>Échéance</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows || `<tr><td colspan="8">${empty('Aucune facture')}</td></tr>`}</tbody>
+      </table>`;
+
+    document.getElementById('factures-pagination').innerHTML =
+      paginationHTML(data.total, data.page, data.par_page, 'prevFacturesPage', 'nextFacturesPage', 'goFacturesPage');
+  } catch(e) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><p>${e.message}</p></div>`;
+  }
+}
+
+function prevFacturesPage() { if (state.facturesPage > 1) { state.facturesPage--; loadFactures(); } }
+function nextFacturesPage() { state.facturesPage++; loadFactures(); }
+function goFacturesPage(p)  { state.facturesPage = p; loadFactures(); }
+
+async function loadCommandes_forFacture() {
+  try {
+    const data = await get('/commandes/?par_page=100');
+    state.allCommandes = data.commandes;
+    const sel = document.getElementById('facture-commande-select');
+    if (sel) {
+      sel.innerHTML = '<option value="">-- Sélectionner une commande --</option>' +
+        data.commandes.map(co =>
+          `<option value="${co.id}">${co.reference} · ${co.client_prenom || ''} ${co.client_nom || ''} · ${fmt(co.montant_ttc)}</option>`
+        ).join('');
+    }
+  } catch(e) {}
+}
+
+function openFactureCreateModal() {
+  document.getElementById('facture-commande-select').value = '';
+  document.getElementById('facture-echeance').value = '';
+  document.getElementById('facture-notes').value = '';
+  loadCommandes_forFacture();
+  openModal('modal-facture-create');
+}
+
+async function saveFacture() {
+  const commandeId = parseInt(document.getElementById('facture-commande-select').value);
+  if (!commandeId) { toast('Sélectionnez une commande', 'error'); return; }
+  const body = {
+    commande_id:   commandeId,
+    date_echeance: document.getElementById('facture-echeance').value || null,
+    notes:         document.getElementById('facture-notes').value.trim() || null,
+  };
+  try {
+    await post('/factures/', body);
+    toast('Facture générée ✓', 'success');
+    closeModal('modal-facture-create');
+    loadFactures();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function openFactureDetail(id) {
+  openModal('modal-facture-detail');
+  document.getElementById('facture-detail-body').innerHTML = loading();
+  try {
+    const [f, paiements] = await Promise.all([
+      get(`/factures/${id}`),
+      get(`/paiements/facture/${id}?par_page=50`),
+    ]);
+    document.getElementById('facture-detail-title').textContent = `Facture ${f.numero_facture}`;
+    document.getElementById('btn-dl-pdf').onclick = () => window.open(`${API}/factures/${id}/pdf`, '_blank');
+    document.getElementById('btn-add-paiement').onclick = () => { closeModal('modal-facture-detail'); openPaiementModal(id); };
+
+    const pRows = paiements.paiements.length === 0
+      ? `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:12px">Aucun paiement enregistré</td></tr>`
+      : paiements.paiements.map(p => `
+          <tr>
+            <td>${fmtDate(p.date_paiement)}</td>
+            <td><strong>${fmt(p.montant)}</strong></td>
+            <td>${p.methode.replace('_', ' ')}</td>
+            <td>
+              ${p.reference_externe ? `<span class="font-mono">${p.reference_externe}</span>` : '—'}
+              <button class="btn btn-danger btn-sm" style="float:right" onclick="deletePaiement(${p.id},${id})" title="Annuler">✕</button>
+            </td>
+          </tr>`).join('');
+
+    document.getElementById('facture-detail-body').innerHTML = `
+      <div class="detail-grid" style="margin-bottom:16px">
+        <div class="detail-item"><label>Numéro</label><span class="font-mono">${f.numero_facture}</span></div>
+        <div class="detail-item"><label>Statut</label><span>${badgeStatutFacture(f.statut)}</span></div>
+        <div class="detail-item"><label>Client</label><span>${f.client_prenom} ${f.client_nom}${f.client_entreprise ? ` · ${f.client_entreprise}` : ''}</span></div>
+        <div class="detail-item"><label>Email client</label><span>${f.client_email || '—'}</span></div>
+        <div class="detail-item"><label>Commande liée</label><span class="font-mono">${f.commande_reference || '—'}</span></div>
+        <div class="detail-item"><label>Date émission</label><span>${fmtDate(f.date_emission)}</span></div>
+        <div class="detail-item"><label>Date échéance</label><span>${fmtDate(f.date_echeance)}</span></div>
+        <div class="detail-item"></div>
+      </div>
+      <div style="background:#f8fafc;border-radius:8px;padding:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">Montant HT</div><strong>${fmt(f.montant_ht)}</strong></div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">TVA (${f.taux_tva}%)</div><strong>${fmt(f.montant_ttc - f.montant_ht)}</strong></div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">Total TTC</div><strong>${fmt(f.montant_ttc)}</strong></div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">Solde restant</div><strong style="color:${f.solde > 0 ? 'var(--danger)' : 'var(--success)'}">${fmt(f.solde)}</strong></div>
+      </div>
+      <hr class="section-sep" />
+      <div style="font-size:13px;font-weight:600;margin-bottom:10px">💳 Historique des paiements</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Montant</th><th>Méthode</th><th>Référence</th></tr></thead>
+          <tbody>${pRows}</tbody>
+        </table>
+      </div>`;
+  } catch(e) {
+    document.getElementById('facture-detail-body').innerHTML = `<p style="color:var(--danger)">${e.message}</p>`;
+  }
+}
+
+function deleteFacture(id, num) {
+  confirm(`Supprimer la facture "${num}" ?`, async () => {
+    try {
+      await del(`/factures/${id}`);
+      toast('Facture supprimée', 'info');
+      loadFactures();
+    } catch(e) { toast(e.message, 'error'); }
+  });
+}
+
+/* ═══════════════════ PAIEMENTS ══════════════════════════ */
+async function showPaiements() {
+  const c = document.getElementById('app-content');
+  c.innerHTML = `
+    <div class="page-header">
+      <h2 class="page-title">💳 Paiements</h2>
+    </div>
+    <div class="card">
+      <div class="table-wrap" id="paiements-table-wrap">${loading()}</div>
+      <div class="pagination" id="paiements-pagination"></div>
+    </div>`;
+  loadPaiements();
+}
+
+async function loadPaiements() {
+  const wrap = document.getElementById('paiements-table-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = loading();
+  try {
+    const data = await get(`/paiements/?page=${state.paiementsPage}&par_page=20`);
+    const rows = data.paiements.map(p => `
+      <tr>
+        <td>${fmtDate(p.date_paiement)}</td>
+        <td class="font-mono">${p.facture_numero || '—'}</td>
+        <td class="text-right"><strong>${fmt(p.montant)}</strong></td>
+        <td>${p.methode.replace(/_/g, ' ')}</td>
+        <td>${p.reference_externe ? `<span class="font-mono">${p.reference_externe}</span>` : '—'}</td>
+        <td>${p.notes || '—'}</td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="deletePaiementGlobal(${p.id})">✕ Annuler</button>
+        </td>
+      </tr>`).join('');
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Facture</th>
+            <th>Montant</th>
+            <th>Méthode</th>
+            <th>Référence</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows || `<tr><td colspan="7">${empty('Aucun paiement enregistré')}</td></tr>`}</tbody>
+      </table>`;
+
+    document.getElementById('paiements-pagination').innerHTML =
+      paginationHTML(data.total, data.page, data.par_page, 'prevPaiementsPage', 'nextPaiementsPage', 'goPaiementsPage');
+  } catch(e) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><p>${e.message}</p></div>`;
+  }
+}
+
+function prevPaiementsPage() { if (state.paiementsPage > 1) { state.paiementsPage--; loadPaiements(); } }
+function nextPaiementsPage() { state.paiementsPage++; loadPaiements(); }
+function goPaiementsPage(p)  { state.paiementsPage = p; loadPaiements(); }
+
+async function openPaiementModal(factureId) {
+  const form = document.getElementById('form-paiement');
+  form.reset();
+  form.facture_id.value  = factureId;
+  form.date_paiement.value = today();
+  const info = document.getElementById('paiement-facture-info');
+  info.innerHTML = '⏳ Chargement de la facture...';
+  openModal('modal-paiement');
+  try {
+    const f = await get(`/factures/${factureId}`);
+    info.innerHTML = `
+      <strong>${f.numero_facture}</strong> — ${f.client_prenom} ${f.client_nom}<br>
+      Total TTC : <strong>${fmt(f.montant_ttc)}</strong> &nbsp;|&nbsp;
+      Déjà payé : <strong>${fmt(f.montant_paye)}</strong> &nbsp;|&nbsp;
+      <span style="color:var(--danger)">Solde restant : <strong>${fmt(f.solde)}</strong></span>`;
+    form.montant.value = Number(f.solde).toFixed(2);
+  } catch(e) {
+    info.innerHTML = `<span style="color:var(--danger)">${e.message}</span>`;
+  }
+}
+
+async function savePaiement() {
+  const form = document.getElementById('form-paiement');
+  const body = {
+    facture_id:         parseInt(form.facture_id.value),
+    montant:            parseFloat(form.montant.value),
+    date_paiement:      form.date_paiement.value,
+    methode:            form.methode.value,
+    reference_externe:  form.reference_externe.value.trim() || null,
+    notes:              form.notes.value.trim() || null,
+  };
+  if (!body.montant || body.montant <= 0) { toast('Montant invalide', 'error'); return; }
+  if (!body.date_paiement) { toast('Date de paiement requise', 'error'); return; }
+  try {
+    const result = await post('/paiements/', body);
+    toast(`Paiement de ${fmt(result.montant)} enregistré ✓`, 'success');
+    closeModal('modal-paiement');
+    if (state.view === 'factures') loadFactures();
+    if (state.view === 'paiements') loadPaiements();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function deletePaiement(id, factureId) {
+  confirm('Annuler ce paiement ?', async () => {
+    try {
+      await del(`/paiements/${id}`);
+      toast('Paiement annulé', 'info');
+      openFactureDetail(factureId);
+    } catch(e) { toast(e.message, 'error'); }
+  });
+}
+
+async function deletePaiementGlobal(id) {
+  confirm('Annuler ce paiement ?', async () => {
+    try {
+      await del(`/paiements/${id}`);
+      toast('Paiement annulé', 'info');
+      loadPaiements();
+    } catch(e) { toast(e.message, 'error'); }
+  });
+}
+
+/* ═══════════════════ INIT ════════════════════════════════ */
+async function checkApiStatus() {
+  const dot  = document.getElementById('status-dot');
+  const txt  = document.getElementById('status-text');
+  try {
+    const r = await fetch('http://localhost:8000/health');
+    if (r.ok) {
+      dot.className = 'status-dot online';
+      txt.textContent = 'API connectée';
+    } else { throw new Error(); }
+  } catch {
+    dot.className = 'status-dot offline';
+    txt.textContent = 'API hors ligne';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Afficher la date
+  document.getElementById('topbar-date').textContent =
+    new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  checkApiStatus();
+  setInterval(checkApiStatus, 30000);
+
+  navigate('dashboard');
+
+  // Fermer les modals en cliquant sur l'overlay
+  document.querySelectorAll('.modal-overlay').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+  });
+});
+</script>
+</body>
+</html>
